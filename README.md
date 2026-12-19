@@ -1,24 +1,24 @@
 <div align="center">
 
-# GG File Organizer
+# GDO File Organizer App
 
 **Turn a folder of mixed files into a dated collection.**
 
-![Version](https://img.shields.io/badge/version-20.4.1.2-5941D5)
+![Version](https://img.shields.io/badge/version-2026.1-5941D5)
 ![Windows](https://img.shields.io/badge/Windows-x64-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 ![Desktop](https://img.shields.io/badge/Desktop-WPF-354057)
 
 [Get started](#get-started) · [Workspace](#workspace) · [Build and share](#build-and-share) · [Release notes](#release-notes)
 
-![GG File Organizer showing folder inputs, file type choices, actions, activity and progress](docs/workspace.png)
+![GDO File Organizer App showing folder inputs, file type choices, actions, activity and progress](docs/workspace.png)
 
 </div>
 
 ## Get started
 
-1. Extract the entire Windows x64 release ZIP to a local folder. Keep the bundled runtime and other files beside **gg-file-organizer.exe**.
-2. Open **gg-file-organizer.exe**. The portable build includes the .NET desktop runtime.
+1. Extract the entire Windows x64 release ZIP to a local folder. Keep the bundled runtime and other files beside **gdo-file-organizer-app.exe**.
+2. Open **gdo-file-organizer-app.exe**. The portable build includes the .NET desktop runtime.
 3. Browse to two separate folders. Choose a source containing the files and a destination for the organized copies.
 4. Select **Photos**, **Videos**, or **All files**, then choose **Copy files**. Review the activity log before making changes to the originals.
 
@@ -50,26 +50,42 @@ On Windows, install the .NET 10 SDK or a compatible newer SDK. From the reposito
 
 The [build script](build.ps1) runs the Release test suite, publishes a self-contained Windows x64 application, checks the executable version, and creates a ZIP. The first build may need internet access to restore packages.
 
-**Share the ZIP** at `.artifacts/releases/GG-File-Organizer-v20.4.1.2-win-x64.zip`. Each build also leaves an unpacked copy in a separate staging folder. Rebuilding the same version replaces its ZIP. Generated files are excluded from Git.
+**Share the ZIP** at `.artifacts/releases/gdo-file-organizer-app-v2026.1-win-x64.zip`. Each build also leaves an unpacked copy in a separate staging folder. Rebuilding the same version replaces its ZIP. Generated files are excluded from Git.
+
+### Project structure
+
+| Path | Purpose |
+| --- | --- |
+| [gdo-file-organizer-app.sln](gdo-file-organizer-app.sln) | Open this solution in Visual Studio to build and debug both projects. |
+| [gdo-file-organizer-app/](gdo-file-organizer-app/) | WPF application, file services, and resources. The C# root namespace is `gdo_file_organizer_app`. |
+| [gdo-file-organizer-app.Tests/](gdo-file-organizer-app.Tests/) | xUnit tests for the model and file services. |
+| [build.ps1](build.ps1) | Test and package the Windows x64 release. |
 
 ### Development
 
 ```powershell
 # Run the WPF app
-dotnet run --project gg-file-organizer
+dotnet run --project gdo-file-organizer-app
 
-# Run unit and integration tests
-dotnet test gg-file-organizer.sln -c Release --artifacts-path .artifacts
+# Run the Debug test suite
+dotnet test gdo-file-organizer-app.sln -c Debug --artifacts-path .artifacts
+
+# Run the Release test suite
+dotnet test gdo-file-organizer-app.sln -c Release --artifacts-path .artifacts
 ```
 
-Set the four-part `Version` in the [app project](gg-file-organizer/gg-file-organizer.csproj) before publishing a new release. The footer and ZIP name use this value. Update the README badge, example archive name, and screenshot when releasing.
+Use `YYYY.release` for the `Version` in the [app project](gdo-file-organizer-app/gdo-file-organizer-app.csproj) before publishing a new release. Start at 1 each calendar year and increment for each published release, for example `2026.1`, `2026.2`, then `2027.1`. Rebuilding keeps the same version. The footer and ZIP name use this value. Windows file metadata adds two zero components. Update the README badge, example archive name, and screenshot when releasing.
 
 ## Release notes
 
-### 20.4.1.2
+### 2026.1
+
+- Adopted year-based release numbers for the app and portable ZIP.
+
+- Standardized the solution, project files, executable, and release archive on `gdo-file-organizer-app`. The Windows title and header display **GDO File Organizer App**.
 
 - Upgraded the WPF app and test project to .NET 10 and included tests in the solution.
 - Replaced the fixed layout with a resizable two-column workspace, icon buttons, file-type tiles, and keyboard focus indicators.
-- Added a [reusable WPF theme](gg-file-organizer/Resources/Theme.xaml), activity empty state, progress feedback, and clearer operation errors.
+- Added a [reusable WPF theme](gdo-file-organizer-app/Resources/Theme.xaml), activity empty state, progress feedback, and clearer operation errors.
 - Clarified filename matching and made **No** the default choice in the final delete confirmation.
 - Added the version footer and a self-contained Windows release build.
