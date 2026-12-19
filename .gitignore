@@ -3,11 +3,11 @@
 ################################################################################
 
 /.vs
-/gg-file-organizer/.vs
-/gg-file-organizer/bin
-/gg-file-organizer/obj
+/gdo-file-organizer-app/.vs
+/gdo-file-organizer-app/bin
+/gdo-file-organizer-app/obj
 /.artifacts/
-/gg-file-organizer.Tests/bin
-/gg-file-organizer.Tests/obj
-/gg-file-organizer.Tests/obj/project.assets.json
-/gg-file-organizer.Tests/obj/project.nuget.cache
+/gdo-file-organizer-app.Tests/bin
+/gdo-file-organizer-app.Tests/obj
+/gdo-file-organizer-app.Tests/obj/project.assets.json
+/gdo-file-organizer-app.Tests/obj/project.nuget.cache

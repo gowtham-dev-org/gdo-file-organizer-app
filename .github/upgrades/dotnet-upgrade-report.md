@@ -4,11 +4,11 @@
 
 | Project name                                   | Old Target Framework | New Target Framework | Commits          |
 |:-----------------------------------------------|:--------------------:|:--------------------:|:-----------------|
-| gg-file-organizer\gg-file-organizer.csproj     | net48                | net8.0-windows       | 0494bd5c, 31f9aeea |
+| gdo-file-organizer-app\gdo-file-organizer-app.csproj     | net48                | net8.0-windows       | 0494bd5c, 31f9aeea |
 
 ## Code Changes
 
-### gg-file-organizer\gg-file-organizer.csproj
+### gdo-file-organizer-app\gdo-file-organizer-app.csproj
 
 Here is what changed for the project during upgrade:
 
