@@ -1,12 +1,10 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
 using gg_file_organizer.Models;
 using gg_file_organizer.Services;
 using Microsoft.Win32;
@@ -38,6 +36,7 @@ public partial class MainWindow : Window
     public MainWindow(IFileService fileService)
     {
         InitializeComponent();
+        VersionLabel.Text = $"v{typeof(MainWindow).Assembly.GetName().Version}";
 
         _fileService = fileService;
         DataContext = new FileOrganizerModel();
@@ -52,42 +51,12 @@ public partial class MainWindow : Window
 
     private void InitializeUI()
     {
-        Output_Window.AppendText("\t\t\t\t\tWelcome to GG file organizer application\n");
-        Output_Window.FontSize = 12.00;
-        Output_Window.Foreground = Brushes.LawnGreen;
         Common_Progress_Bar.Value = 0;
-        Percentage_lbl.Content = "0%";
+        Percentage_lbl.Text = "0%";
+        EmptyState.Visibility = Visibility.Visible;
+        Console_Save_btn.IsEnabled = false;
+        Status.Text = "Ready";
     }
-
-    #region Mouse Event Handlers
-
-    private void FolderF1_MouseEnter(object sender, MouseEventArgs e)
-    {
-        SetFolderImage(F1, "Folder_onhover.png");
-    }
-
-    private void FolderF1_MouseLeave(object sender, MouseEventArgs e)
-    {
-        SetFolderImage(F1, "Folder.png");
-    }
-
-    private void FolderF2_MouseEnter(object sender, MouseEventArgs e)
-    {
-        SetFolderImage(F2, "Folder_onhover.png");
-    }
-
-    private void FolderF2_MouseLeave(object sender, MouseEventArgs e)
-    {
-        SetFolderImage(F2, "Folder.png");
-    }
-
-    private static void SetFolderImage(System.Windows.Controls.Image imageControl, string imageName)
-    {
-        var packUri = $@"pack://application:,,,/Resources/{imageName}";
-        imageControl.Source = new ImageSourceConverter().ConvertFromString(packUri) as ImageSource;
-    }
-
-    #endregion
 
     #region Button Click Handlers
 
@@ -125,10 +94,10 @@ public partial class MainWindow : Window
     {
         _isDeleteSelected = false;
 
-        if (!ValidateInputs(out var message))
+        if (!ValidateInputs(out var selection))
             return;
 
-        var result = MessageBox.Show(message, "File organizer confirmation window",
+        var result = MessageBox.Show($"Copy {selection} to the destination folder?", "File organizer confirmation window",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (result == MessageBoxResult.Yes)
@@ -141,10 +110,10 @@ public partial class MainWindow : Window
     {
         _isDeleteSelected = false;
 
-        if (!ValidateInputs(out var message))
+        if (!ValidateInputs(out var selection))
             return;
 
-        var result = MessageBox.Show(message, "File organizer confirmation window",
+        var result = MessageBox.Show($"Check {selection} for matching filenames in the destination folder?", "File organizer confirmation window",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (result == MessageBoxResult.Yes)
@@ -159,10 +128,10 @@ public partial class MainWindow : Window
     {
         _isDeleteSelected = true;
 
-        if (!ValidateInputs(out var message))
+        if (!ValidateInputs(out var selection))
             return;
 
-        var result = MessageBox.Show(message, "File organizer confirmation window",
+        var result = MessageBox.Show($"Scan {selection} for matching filenames before deleting source files?", "File organizer confirmation window",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (result == MessageBoxResult.Yes)
@@ -183,14 +152,12 @@ public partial class MainWindow : Window
         rb_photo.IsChecked = false;
         rb_video.IsChecked = false;
         rb_all.IsChecked = false;
-        Common_Progress_Bar.Value = 0;
-        Percentage_lbl.Content = "0%";
         _count = 0;
         _missingFiles.Clear();
         _presentFiles.Clear();
         Output_Window.Document.Blocks.Clear();
         _fileType = FileType.All;
-        Output_Window.AppendText("\t\t\t\t\tWelcome to GG file organizer application\n");
+        InitializeUI();
     }
 
     private void Console_Save_btn_Click(object sender, RoutedEventArgs e)
@@ -212,13 +179,13 @@ public partial class MainWindow : Window
 
     #region Helper Methods
 
-    private bool ValidateInputs(out string confirmationMessage)
+    private bool ValidateInputs(out string selection)
     {
-        confirmationMessage = string.Empty;
+        selection = string.Empty;
 
         if (rb_photo.IsChecked != true && rb_video.IsChecked != true && rb_all.IsChecked != true)
         {
-            MessageBox.Show("Please choose any one file type and retry!", "Validation Error",
+            MessageBox.Show("Choose Photos, Videos, or All files to continue.", "Validation Error",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
@@ -232,21 +199,29 @@ public partial class MainWindow : Window
 
         if (rb_photo.IsChecked == true)
         {
-            confirmationMessage = "You have chosen photo organizer. Do you want to proceed?";
+            selection = "photos";
             _fileType = FileType.Photo;
         }
         else if (rb_video.IsChecked == true)
         {
-            confirmationMessage = "You have chosen video organizer. Do you want to proceed?";
+            selection = "videos";
             _fileType = FileType.Video;
         }
         else
         {
-            confirmationMessage = "You have chosen file organizer. Do you want to proceed?";
+            selection = "all files";
             _fileType = FileType.All;
         }
 
         return true;
+    }
+
+    private void Log(string message)
+    {
+        Output_Window.Document.Blocks.Add(new Paragraph(new Run(message))
+        {
+            Margin = new Thickness(0, 0, 0, 9)
+        });
     }
 
     private void StartOperation(OperationStage stage)
@@ -258,9 +233,18 @@ public partial class MainWindow : Window
         _destinationFilePath = Destination_txt.Text;
 
         Output_Window.Document.Blocks.Clear();
-        Output_Window.AppendText("\t\t\t\t\tWelcome to GG file organizer application\n");
-        Output_Window.AppendText($"SOURCE FOLDER PATH:\t{_sourceFilePath}\n");
-        Output_Window.AppendText($"DESTINATION FOLDER PATH:\t{_destinationFilePath}\n");
+        EmptyState.Visibility = Visibility.Collapsed;
+        Console_Save_btn.IsEnabled = true;
+        Common_Progress_Bar.Value = 0;
+        Percentage_lbl.Text = "0%";
+        Status.Text = stage switch
+        {
+            OperationStage.Verify => "Checking filenames…",
+            OperationStage.DeletePresent => "Deleting…",
+            _ => "Copying…"
+        };
+        Log($"Source: {_sourceFilePath}");
+        Log($"Destination: {_destinationFilePath}");
         Output_Window.ScrollToEnd();
 
         _currentStage = stage;
@@ -269,6 +253,7 @@ public partial class MainWindow : Window
 
     private void SetButtonsEnabled(bool enabled)
     {
+        Inputs.IsEnabled = enabled;
         verify_btn.IsEnabled = enabled;
         copy_btn.IsEnabled = enabled;
         clear_btn.IsEnabled = enabled;
@@ -312,12 +297,12 @@ public partial class MainWindow : Window
             if (!_fileService.FileExistsInDirectory(fileName, _destinationFilePath))
             {
                 _missingFiles.Add(sourceFiles[i]);
-                _backgroundWorker.ReportProgress(percentage, $"{_count}) File Name: {sourceFiles[i]} not found!!!");
+                _backgroundWorker.ReportProgress(percentage, $"Missing: {fileName}");
             }
             else
             {
                 _presentFiles.Add(sourceFiles[i]);
-                _backgroundWorker.ReportProgress(percentage, $"{_count}) File Name: {sourceFiles[i]} found!!!");
+                _backgroundWorker.ReportProgress(percentage, $"Found: {fileName}");
             }
             _count++;
             Thread.Sleep(50);
@@ -339,7 +324,7 @@ public partial class MainWindow : Window
             {
                 _fileService.CopyFile(sourceFiles[i], _destinationFilePath, folderName);
                 _count++;
-                _backgroundWorker.ReportProgress(percentage, $"{_count}) File Name: {sourceFiles[i]}");
+                _backgroundWorker.ReportProgress(percentage, $"Copied: {fileName}");
             }
             _backgroundWorker.ReportProgress(percentage);
             Thread.Sleep(50);
@@ -359,7 +344,7 @@ public partial class MainWindow : Window
             {
                 _fileService.CopyFile(_missingFiles[i], _destinationFilePath, folderName);
                 _count++;
-                _backgroundWorker.ReportProgress(percentage, $"{_count}) File Name: {_missingFiles[i]}");
+                _backgroundWorker.ReportProgress(percentage, $"Copied: {fileName}");
             }
             _backgroundWorker.ReportProgress(percentage);
             Thread.Sleep(50);
@@ -377,7 +362,7 @@ public partial class MainWindow : Window
             {
                 _fileService.DeleteFile(_presentFiles[i]);
                 _count++;
-                _backgroundWorker.ReportProgress(percentage, $"{_count}) File Name: {_presentFiles[i]}");
+                _backgroundWorker.ReportProgress(percentage, $"Deleted: {fileName}");
             }
             _backgroundWorker.ReportProgress(percentage);
             Thread.Sleep(50);
@@ -387,24 +372,36 @@ public partial class MainWindow : Window
     private void BackgroundWorker_ProgressChanged(object? sender, ProgressChangedEventArgs e)
     {
         Common_Progress_Bar.Value = e.ProgressPercentage;
-        Percentage_lbl.Content = $"{e.ProgressPercentage}%";
+        Percentage_lbl.Text = $"{e.ProgressPercentage}%";
 
         if (e.UserState is string message && !string.IsNullOrEmpty(message))
         {
-            Output_Window.AppendText($"\n{message}");
+            Log(message);
             Output_Window.ScrollToEnd();
         }
     }
 
     private void BackgroundWorker_RunWorkerCompleted(object? sender, RunWorkerCompletedEventArgs e)
     {
+        if (e.Error is not null)
+        {
+            Status.Text = "Failed";
+            Log($"Operation failed: {e.Error.Message}");
+            Output_Window.ScrollToEnd();
+            SetButtonsEnabled(true);
+            return;
+        }
+
+        Status.Text = "Completed";
+        Common_Progress_Bar.Value = 100;
+        Percentage_lbl.Text = "100%";
         if (_currentStage == OperationStage.Verify)
         {
             HandleVerifyCompleted();
         }
         else
         {
-            Output_Window.AppendText($"\nTOTAL NUMBER OF FILES PROCESSED: {_count}\n");
+            Log($"Files processed: {_count}");
             Output_Window.ScrollToEnd();
             SetButtonsEnabled(true);
         }
@@ -412,7 +409,7 @@ public partial class MainWindow : Window
 
     private void HandleVerifyCompleted()
     {
-        Output_Window.AppendText($"\nTOTAL NUMBER OF FILES NOT PRESENT: {_missingFiles.Count}\n");
+        Log($"Missing files: {_missingFiles.Count}");
         Output_Window.ScrollToEnd();
         SetButtonsEnabled(true);
 
@@ -423,18 +420,16 @@ public partial class MainWindow : Window
 
             if (result == MessageBoxResult.Yes)
             {
-                Output_Window.AppendText("\nStarting to copy missing files :)\n");
                 StartOperation(OperationStage.CopyMissing);
             }
         }
         else if (_isDeleteSelected && _presentFiles.Count > 0)
         {
-            var result = MessageBox.Show("Do you want to delete the files which are present?", "Delete File Window",
-                MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = MessageBox.Show($"Permanently delete {_presentFiles.Count} source file(s)?\n\nOnly filenames were matched. Destination files may have different contents.", "Delete File Window",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
 
             if (result == MessageBoxResult.Yes)
             {
-                Output_Window.AppendText("\nStarting to delete present files :)\n");
                 StartOperation(OperationStage.DeletePresent);
             }
         }
