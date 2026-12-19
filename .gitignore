@@ -6,3 +6,8 @@
 /gg-file-organizer/.vs
 /gg-file-organizer/bin
 /gg-file-organizer/obj
+/.artifacts/
+/gg-file-organizer.Tests/bin
+/gg-file-organizer.Tests/obj
+/gg-file-organizer.Tests/obj/project.assets.json
+/gg-file-organizer.Tests/obj/project.nuget.cache
